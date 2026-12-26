@@ -6,6 +6,11 @@ import os
 
 STUDENT_NAME: str = os.getenv("STUDENT_NAME", "RASHI V KENI")
 STUDENT_SRN: str = os.getenv("STUDENT_SRN", "02FE25BCS120")
+SEMESTER: str = "Semester 3"
+DEPARTMENT: str = "Computer Science and Engineering"
+SUBJECT: str = "Operating Systems Principles and Programming"
+INSTITUTION: str = "KLE Technological University, Dr. M. S. Sheshagiri Campus, Belagavi"
+EXPERIMENT_TITLE: str = "Implementation of Dining Philosophers Problem using Semaphores, Locks & Monitors"
 COURSE_NAME: str = "Operating Systems — Open Source Software Project (OSSP)"
 PROJECT_TITLE: str = "Dining Philosophers Problem Simulator"
 PROJECT_VERSION: str = "1.0.0"
@@ -24,6 +29,11 @@ def get_student_attribution() -> dict[str, str]:
     return {
         "name": STUDENT_NAME,
         "srn": STUDENT_SRN,
+        "semester": SEMESTER,
+        "department": DEPARTMENT,
+        "subject": SUBJECT,
+        "institution": INSTITUTION,
+        "experiment_title": EXPERIMENT_TITLE,
         "course": COURSE_NAME,
         "project": PROJECT_TITLE,
         "version": PROJECT_VERSION,
@@ -33,13 +43,16 @@ def get_student_attribution() -> dict[str, str]:
 def format_cli_banner(host: str | None = None, port: int | None = None) -> str:
     """Build the startup banner displayed in CLI invocations."""
     lines = [
-        "=" * 72,
+        "=" * 76,
         f"  {PROJECT_TITLE} v{PROJECT_VERSION}",
-        f"  Course : {COURSE_NAME}",
-        f"  Student: {STUDENT_NAME}  |  SRN: {STUDENT_SRN}",
-        "  Primitives: threading.Lock | threading.Semaphore | threading.Condition",
+        f"  Student    : {STUDENT_NAME}  |  SRN: {STUDENT_SRN}  |  {SEMESTER}",
+        f"  Department : {DEPARTMENT}",
+        f"  Subject    : {SUBJECT}",
+        f"  Institution: {INSTITUTION}",
+        f"  Course     : {COURSE_NAME}",
+        "  Primitives : threading.Lock | threading.Semaphore | threading.Condition",
     ]
     if host is not None and port is not None:
-        lines.append(f"  Dashboard : http://{host}:{port}")
-    lines.append("=" * 72)
+        lines.append(f"  Dashboard  : http://{host}:{port}")
+    lines.append("=" * 76)
     return "\n".join(lines)

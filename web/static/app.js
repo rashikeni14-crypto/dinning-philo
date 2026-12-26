@@ -16,6 +16,19 @@ const STATE_VAR = {
   STARVED: "var(--c-starved)",
 };
 
+const SEAT_COLORS = [
+  "#3b82f6", // Cobalt
+  "#ec4899", // Pink
+  "#10b981", // Emerald
+  "#f59e0b", // Amber
+  "#8b5cf6", // Violet
+  "#06b6d4", // Cyan
+  "#f43f5e", // Rose
+  "#14b8a6", // Teal
+  "#6366f1", // Indigo
+  "#84cc16", // Lime
+];
+
 let latestSnapshot = null;
 let configDebounceTimer = null;
 let ws = null;
@@ -25,6 +38,7 @@ let pollTimer = null;
 let renderedN = 0;
 let selectedTarget = null; // { kind: "phil" | "fork", id: number } | null
 let hoveredTarget = null;  // { kind: "phil" | "fork", id: number } | null
+let previousMeals = {};    // pid -> last observed meal count for +1 popups
 
 function el(tag, attrs = {}, text = null) {
   const node = document.createElement(tag);
@@ -266,6 +280,7 @@ function setSelection(target) {
 function ensureTableScaffold(n) {
   if (renderedN === n) return;
   renderedN = n;
+  previousMeals = {};
 
   if (selectedTarget && selectedTarget.id >= n) {
     selectedTarget = null;
@@ -317,7 +332,18 @@ function ensureTableScaffold(n) {
     })
   );
 
-  // Main Table Surface
+  // Main Table Surface (warm bistro rim + soft luminous cloth)
+  gBg.appendChild(
+    svgEl("circle", {
+      cx: TABLE_CX,
+      cy: TABLE_CY,
+      r: geom.tableR + 8,
+      fill: "none",
+      stroke: "#f59e0b",
+      "stroke-width": "6",
+      opacity: "0.35",
+    })
+  );
   gBg.appendChild(
     svgEl("circle", {
       id: "svg-main-table",
@@ -326,32 +352,42 @@ function ensureTableScaffold(n) {
       r: geom.tableR,
       fill: "url(#table-surface-grad)",
       stroke: "var(--border)",
-      "stroke-width": "3",
+      "stroke-width": "3.5",
       filter: "url(#node-shadow)",
     })
   );
 
-  // Inner decorative rim
+  // Inner decorative colorful rim
   gBg.appendChild(
     svgEl("circle", {
       cx: TABLE_CX,
       cy: TABLE_CY,
       r: geom.tableR - 12,
       fill: "none",
-      stroke: "var(--border)",
-      "stroke-dasharray": "3 6",
-      "stroke-width": "1",
-      opacity: "0.7",
+      stroke: "var(--accent-violet)",
+      "stroke-dasharray": "4 6",
+      "stroke-width": "1.5",
+      opacity: "0.45",
     })
   );
 
-  // Dinner plates per philosopher
+  // Dinner plates + colorful placemats per philosopher
   for (let i = 0; i < n; i++) {
     const pt = geom.plateCoords[i];
+    const seatCol = SEAT_COLORS[i % SEAT_COLORS.length];
     const plateG = svgEl("g", {
       id: `plate-node-${i}`,
       transform: `translate(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)})`,
     });
+    plateG.appendChild(
+      svgEl("circle", {
+        cx: "0",
+        cy: "0",
+        r: n >= 8 ? "20" : "23",
+        fill: seatCol,
+        opacity: "0.14",
+      })
+    );
     plateG.appendChild(
       svgEl("circle", {
         class: "plate-outer",
@@ -359,8 +395,8 @@ function ensureTableScaffold(n) {
         cy: "0",
         r: n >= 8 ? "15" : "18",
         fill: "var(--bg-surface)",
-        stroke: "var(--border)",
-        "stroke-width": "1.5",
+        stroke: seatCol,
+        "stroke-width": "1.8",
       })
     );
     plateG.appendChild(
@@ -375,6 +411,28 @@ function ensureTableScaffold(n) {
         opacity: "0.7",
       })
     );
+    // Colorful pasta/noodle serving swirl inside the plate
+    const mealFood = svgEl("g", { class: "plate-food", opacity: "0.45" });
+    mealFood.appendChild(
+      svgEl("circle", { cx: "0", cy: "0", r: n >= 8 ? "6.2" : "7.5", fill: "#fde68a" })
+    );
+    mealFood.appendChild(
+      svgEl("path", {
+        d: "M -4 0 Q -1 -4 2 0 T 5 0",
+        fill: "none",
+        stroke: "#d97706",
+        "stroke-width": "1.3",
+        "stroke-linecap": "round",
+      })
+    );
+    mealFood.appendChild(
+      svgEl("circle", { cx: "-2", cy: "-2", r: "1.6", fill: "#ef4444" })
+    );
+    mealFood.appendChild(
+      svgEl("circle", { cx: "2.2", cy: "1.8", r: "1.4", fill: "#16a34a" })
+    );
+    plateG.appendChild(mealFood);
+
     plateG.appendChild(
       svgEl(
         "path",
@@ -572,7 +630,17 @@ function ensureTableScaffold(n) {
       })
     );
 
-    // Main seat badge
+    // Main seat medallion backdrop with subtle per-seat color tint
+    const seatTint = SEAT_COLORS[i % SEAT_COLORS.length];
+    inner.appendChild(
+      svgEl("circle", {
+        cx: "0",
+        cy: "0",
+        r: nodeR + 3,
+        fill: seatTint,
+        opacity: "0.14",
+      })
+    );
     inner.appendChild(
       svgEl("circle", {
         class: "phil-body",
@@ -581,23 +649,123 @@ function ensureTableScaffold(n) {
         r: nodeR,
         fill: "var(--bg-surface)",
         stroke: "var(--c-thinking)",
-        "stroke-width": "3.5",
+        "stroke-width": "3.2",
         filter: "url(#node-shadow)",
       })
     );
 
+    // Expressive Person Avatar (Shoulders/Robe, Head, Hair, Dynamic Face, Thought Bubbles)
+    const scale = n >= 8 ? 0.88 : 1.0;
+    const avatar = svgEl("g", {
+      class: "phil-avatar",
+      transform: `scale(${scale}) translate(0, -1)`,
+    });
+
+    // Robe / Shoulders
+    avatar.appendChild(
+      svgEl("path", {
+        class: "phil-torso",
+        d: "M -17 19 C -17 7, -9 3, 0 3 C 9 3, 17 7, 17 19 Q 0 24 -17 19 Z",
+        fill: "var(--c-thinking)",
+        opacity: "0.9",
+      })
+    );
+
+    // Collar / Neckline
+    avatar.appendChild(
+      svgEl("path", {
+        d: "M -5 4 L 0 9 L 5 4",
+        fill: "none",
+        stroke: "var(--bg-surface)",
+        "stroke-width": "1.6",
+        "stroke-linecap": "round",
+        "stroke-linejoin": "round",
+      })
+    );
+
+    // Raised arms/hands when EATING or HUNGRY
+    avatar.appendChild(
+      svgEl("path", {
+        class: "phil-arms",
+        d: "M -14 13 Q -19 6 -13 2 M 14 13 Q 19 6 13 2",
+        fill: "none",
+        stroke: "var(--c-eating)",
+        "stroke-width": "2.6",
+        "stroke-linecap": "round",
+        opacity: "0",
+      })
+    );
+
+    // Head
+    avatar.appendChild(
+      svgEl("circle", {
+        class: "phil-head",
+        cx: "0",
+        cy: "-8",
+        r: "10.5",
+        fill: "#f8d9b8",
+        stroke: "#1f2937",
+        "stroke-width": "1.3",
+      })
+    );
+
+    // Hair cap (varied subtly per seat index)
+    const hairColors = ["#1e293b", "#4a2c2a", "#334155", "#5b3a29", "#27272a"];
+    avatar.appendChild(
+      svgEl("path", {
+        class: "phil-hair",
+        d: "M -10.5 -9 C -10 -20, 10 -20, 10.5 -9 C 6.5 -13.5, -6.5 -13.5, -10.5 -9 Z",
+        fill: hairColors[i % hairColors.length],
+      })
+    );
+
+    // Eyes & Mouth (updated per state)
+    avatar.appendChild(
+      svgEl("path", {
+        class: "phil-eyes",
+        d: "M -4.2 -9 A 1.1 1.1 0 1 0 -4.1 -9 M 4.2 -9 A 1.1 1.1 0 1 0 4.3 -9",
+        fill: "none",
+        stroke: "#111827",
+        "stroke-width": "2.1",
+        "stroke-linecap": "round",
+      })
+    );
+    avatar.appendChild(
+      svgEl("path", {
+        class: "phil-mouth",
+        d: "M -3 -4.2 Q 0 -3 3 -4.2",
+        fill: "none",
+        stroke: "#111827",
+        "stroke-width": "1.5",
+        "stroke-linecap": "round",
+      })
+    );
+
+    // Thought bubbles (visible when THINKING)
+    const thoughtBubbles = svgEl("g", { class: "phil-thought-bubbles", opacity: "1" });
+    thoughtBubbles.appendChild(
+      svgEl("circle", { cx: "13", cy: "-15", r: "2", fill: "var(--c-thinking)" })
+    );
+    thoughtBubbles.appendChild(
+      svgEl("circle", { cx: "17.5", cy: "-20.5", r: "3.2", fill: "var(--c-thinking)" })
+    );
+    avatar.appendChild(thoughtBubbles);
+
+    inner.appendChild(avatar);
+
+    // Compact P# & Meal badge pill at bottom of avatar
     inner.appendChild(
-      svgEl(
-        "text",
-        {
-          class: "phil-icon",
-          x: "0",
-          y: "-5",
-          "text-anchor": "middle",
-          "font-size": "15",
-        },
-        STATE_ICONS.THINKING
-      )
+      svgEl("rect", {
+        class: "phil-badge-bg",
+        x: "-21",
+        y: String(nodeR - 11),
+        width: "42",
+        height: "15",
+        rx: "7.5",
+        fill: "var(--bg-surface)",
+        stroke: "var(--border)",
+        "stroke-width": "1.2",
+      })
     );
 
     inner.appendChild(
@@ -606,13 +774,13 @@ function ensureTableScaffold(n) {
         {
           class: "phil-id-meals",
           x: "0",
-          y: "13",
+          y: String(nodeR),
           "text-anchor": "middle",
-          "font-size": "11",
-          "font-weight": "700",
+          "font-size": "9.8",
+          "font-weight": "800",
           fill: "var(--text-main)",
         },
-        `P${i} (0)`
+        `P${i}·0`
       )
     );
 
@@ -622,7 +790,7 @@ function ensureTableScaffold(n) {
         {
           class: "phil-caption",
           x: "0",
-          y: nodeR + 20,
+          y: nodeR + 19,
           "text-anchor": "middle",
           "font-size": "11",
           "font-weight": "700",
@@ -834,18 +1002,31 @@ function renderCircularTable(snap) {
     forkG.setAttribute("transform", `translate(${fx.toFixed(1)}, ${fy.toFixed(1)})`);
     forkG.querySelector(".fork-rot").setAttribute("transform", `rotate(${rotDeg.toFixed(1)})`);
 
-    const forkStroke = isOwned
-      ? philosophers[fork.owner].state === "EATING"
-        ? "var(--c-eating)"
-        : "var(--c-hungry)"
-      : isContended
-        ? "var(--c-starved)"
-        : "var(--text-muted)";
+    const forkStroke = snap.status.deadlock_detected
+      ? "var(--c-starved)"
+      : isOwned
+        ? philosophers[fork.owner].state === "EATING"
+          ? "var(--c-eating)"
+          : "var(--c-hungry)"
+        : isContended
+          ? "var(--c-starved)"
+          : "var(--text-muted)";
 
-    forkG.querySelector(".fork-badge-bg").setAttribute("stroke", isOwned ? forkStroke : "var(--border)");
+    forkG.querySelector(".fork-badge-bg").setAttribute("stroke", isOwned || snap.status.deadlock_detected ? forkStroke : "var(--border)");
     forkG.querySelector(".fork-stem").setAttribute("stroke", forkStroke);
     forkG.querySelector(".fork-tines").setAttribute("stroke", forkStroke);
-    forkG.querySelector(".fork-pulse").setAttribute("opacity", isContended ? "1" : "0");
+    forkG.querySelector(".fork-pulse").setAttribute("opacity", isContended || snap.status.deadlock_detected ? "1" : "0");
+    const forkLabel = forkG.querySelector(".fork-label");
+    if (snap.status.deadlock_detected && isOwned) {
+      forkLabel.textContent = `F${k} | s=0 · P${fork.owner}`;
+      forkLabel.setAttribute("fill", "var(--c-starved)");
+    } else if (isOwned) {
+      forkLabel.textContent = `F${k}·P${fork.owner}`;
+      forkLabel.setAttribute("fill", forkStroke);
+    } else {
+      forkLabel.textContent = `F${k}`;
+      forkLabel.setAttribute("fill", "var(--text-muted)");
+    }
     forkG.setAttribute(
       "aria-label",
       `Fork F${k}, ${isOwned ? `held by P${fork.owner}` : "free"}, ${fork.acquisitions} acquisitions, ${fork.contentions} contentions`
@@ -887,13 +1068,16 @@ function renderCircularTable(snap) {
     const body = philG.querySelector(".phil-body");
     const arc = philG.querySelector(".phil-wait-arc");
 
-    body.setAttribute("stroke", color);
+    const isDl = snap.status.deadlock_detected;
+    const strokeCol = isDl ? "var(--c-starved)" : color;
+
+    body.setAttribute("stroke", strokeCol);
     body.setAttribute(
       "filter",
-      p.state === "EATING"
-        ? "url(#eating-glow)"
-        : p.state === "STARVED"
-          ? "url(#danger-glow)"
+      isDl || p.state === "STARVED"
+        ? "url(#danger-glow)"
+        : p.state === "EATING"
+          ? "url(#eating-glow)"
           : "url(#node-shadow)"
     );
 
@@ -907,12 +1091,83 @@ function renderCircularTable(snap) {
       arc.setAttribute("opacity", "0");
     }
 
-    philG.querySelector(".phil-icon").textContent = STATE_ICONS[p.state] || "";
-    philG.querySelector(".phil-id-meals").textContent = `P${p.id} (${p.meals_eaten})`;
-    philG.querySelector(".phil-caption").textContent = `${p.name} · ${p.state}`;
+    const torso = philG.querySelector(".phil-torso");
+    const arms = philG.querySelector(".phil-arms");
+    const eyes = philG.querySelector(".phil-eyes");
+    const mouth = philG.querySelector(".phil-mouth");
+    const thoughtBubbles = philG.querySelector(".phil-thought-bubbles");
+    const badgeBg = philG.querySelector(".phil-badge-bg");
+
+    torso.setAttribute("fill", color);
+    badgeBg.setAttribute("stroke", color);
+
+    if (p.state === "EATING") {
+      arms.setAttribute("stroke", color);
+      arms.setAttribute("opacity", "1");
+      eyes.setAttribute("d", "M -5.5 -8.5 Q -3.8 -11 -2.1 -8.5 M 2.1 -8.5 Q 3.8 -11 5.5 -8.5");
+      mouth.setAttribute("d", "M -4 -4.5 Q 0 -0.5 4 -4.5");
+      thoughtBubbles.setAttribute("opacity", "0");
+    } else if (p.state === "HUNGRY") {
+      arms.setAttribute("stroke", color);
+      arms.setAttribute("opacity", "0.7");
+      eyes.setAttribute("d", "M -4.2 -9 A 1.2 1.2 0 1 0 -4.1 -9 M 4.2 -9 A 1.2 1.2 0 1 0 4.3 -9");
+      mouth.setAttribute("d", "M -3 -3.5 L 3 -3.5");
+      thoughtBubbles.setAttribute("opacity", "0");
+    } else if (p.state === "STARVED") {
+      arms.setAttribute("opacity", "0");
+      eyes.setAttribute("d", "M -5.5 -10.5 L -2.5 -7.5 M -2.5 -10.5 L -5.5 -7.5 M 2.5 -10.5 L 5.5 -7.5 M 5.5 -10.5 L 2.5 -7.5");
+      mouth.setAttribute("d", "M -4 -2 Q 0 -5.5 4 -2");
+      thoughtBubbles.setAttribute("opacity", "0");
+    } else {
+      // THINKING
+      arms.setAttribute("opacity", "0");
+      eyes.setAttribute("d", "M -4.2 -9.5 A 1 1 0 1 0 -4.1 -9.5 M 4.2 -9.5 A 1 1 0 1 0 4.3 -9.5");
+      mouth.setAttribute("d", "M -2.5 -4 Q 0 -3.2 2.5 -4");
+      thoughtBubbles.setAttribute("opacity", "0.95");
+    }
+
+    philG.querySelector(".phil-id-meals").textContent = `P${p.id}·${p.meals_eaten}`;
+    const captionEl = philG.querySelector(".phil-caption");
+    if (snap.status.deadlock_detected) {
+      captionEl.textContent = `P${p.id} | DEADLOCK`;
+      captionEl.setAttribute("fill", "var(--c-starved)");
+    } else {
+      captionEl.textContent = `${p.name} · ${p.state}`;
+      captionEl.setAttribute("fill", "var(--text-muted)");
+    }
+
+    // Trigger floating "+1 🍜" burst when a philosopher finishes a meal
+    if (previousMeals[p.id] !== undefined && p.meals_eaten > previousMeals[p.id]) {
+      const celLayer = document.getElementById("svg-celebrations");
+      const pCoord = geom.philCoords[i];
+      if (celLayer && pCoord) {
+        const burst = svgEl(
+          "text",
+          {
+            class: "meal-burst",
+            x: pCoord.x.toFixed(1),
+            y: (pCoord.y - nodeR - 8).toFixed(1),
+            "text-anchor": "middle",
+          },
+          "+1 Meal"
+        );
+        celLayer.appendChild(burst);
+        setTimeout(() => burst.remove(), 1150);
+      }
+    }
+    previousMeals[p.id] = p.meals_eaten;
 
     const orderTag = philG.querySelector(".phil-order-tag");
-    if (showOrder) {
+    if (snap.status.deadlock_detected) {
+      orderTag.textContent = `L:F${p.id} | R:F${(p.id + 1) % n}`;
+      orderTag.setAttribute("fill", "var(--c-starved)");
+      orderTag.setAttribute("opacity", "1");
+    } else if (p.state === "HUNGRY" || p.state === "STARVED") {
+      const simWaitS = ((p.current_wait_ms * speed) / 1000).toFixed(1);
+      orderTag.textContent = `Wait: ${simWaitS}s`;
+      orderTag.setAttribute("fill", p.state === "STARVED" ? "var(--c-starved)" : "var(--c-hungry)");
+      orderTag.setAttribute("opacity", "1");
+    } else if (showOrder) {
       let shortOrder = `L:F${p.id} R:F${(p.id + 1) % n}`;
       if (snap.config.mode === "resource_hierarchy") {
         shortOrder = p.id % 2 === 1 ? `1:F${p.id} 2:F${(p.id + 1) % n}` : `1:F${(p.id + 1) % n} 2:F${p.id}`;
@@ -920,6 +1175,7 @@ function renderCircularTable(snap) {
         shortOrder = `1:F${p.id} 2:F${(p.id + 1) % n}`;
       }
       orderTag.textContent = shortOrder;
+      orderTag.setAttribute("fill", "var(--brand)");
       orderTag.setAttribute("opacity", "0.95");
     } else {
       orderTag.setAttribute("opacity", "0");
@@ -934,24 +1190,64 @@ function renderCircularTable(snap) {
     const plateG = document.getElementById(`plate-node-${i}`);
     const plateOuter = plateG.querySelector(".plate-outer");
     const plateInner = plateG.querySelector(".plate-inner");
+    const plateFood = plateG.querySelector(".plate-food");
     const steam = plateG.querySelector(".plate-steam");
     if (p.state === "EATING") {
       plateOuter.setAttribute("stroke", "var(--c-eating)");
-      plateOuter.setAttribute("stroke-width", "2.4");
-      plateInner.setAttribute("fill", "color-mix(in oklab, var(--c-eating) 35%, transparent)");
-      steam.setAttribute("opacity", "0.9");
+      plateOuter.setAttribute("stroke-width", "2.6");
+      plateInner.setAttribute("fill", "color-mix(in oklab, var(--c-eating) 22%, transparent)");
+      plateFood.setAttribute("opacity", "1");
+      steam.setAttribute("opacity", "0.95");
     } else if (p.state === "STARVED") {
       plateOuter.setAttribute("stroke", "var(--c-starved)");
       plateOuter.setAttribute("stroke-width", "2");
       plateInner.setAttribute("fill", "none");
+      plateFood.setAttribute("opacity", "0.18");
       steam.setAttribute("opacity", "0");
     } else {
-      plateOuter.setAttribute("stroke", "var(--border)");
-      plateOuter.setAttribute("stroke-width", "1.5");
+      plateOuter.setAttribute("stroke", SEAT_COLORS[i % SEAT_COLORS.length]);
+      plateOuter.setAttribute("stroke-width", "1.8");
       plateInner.setAttribute("fill", "none");
+      plateFood.setAttribute("opacity", "0.55");
       steam.setAttribute("opacity", "0");
     }
   });
+
+  // Update Live Coffman Deadlock Conditions Strip
+  const cMutex = document.getElementById("coffman-mutex");
+  const cHold = document.getElementById("coffman-hold");
+  const cNoPre = document.getElementById("coffman-nopreempt");
+  const cCirc = document.getElementById("coffman-circular");
+  const mode = snap.config.mode;
+  cMutex.className = "coffman-pill coffman-active";
+  cNoPre.className = "coffman-pill coffman-active";
+
+  if (snap.status.deadlock_detected) {
+    cHold.className = "coffman-pill coffman-deadlock";
+    cHold.textContent = "2. Hold & Wait (Locked!)";
+    cCirc.className = "coffman-pill coffman-deadlock";
+    cCirc.textContent = "4. Circular Wait (DEADLOCK!)";
+  } else if (mode === "resource_hierarchy") {
+    cHold.className = "coffman-pill coffman-active";
+    cHold.textContent = "2. Hold & Wait";
+    cCirc.className = "coffman-pill coffman-broken";
+    cCirc.textContent = "4. Circular Wait (BROKEN ✓)";
+  } else if (mode === "waiter_semaphore") {
+    cHold.className = "coffman-pill coffman-broken";
+    cHold.textContent = "2. Hold & Wait (Bounded N-1 ✓)";
+    cCirc.className = "coffman-pill coffman-broken";
+    cCirc.textContent = "4. Circular Wait (PREVENTED ✓)";
+  } else if (mode === "tanenbaum_monitor") {
+    cHold.className = "coffman-pill coffman-broken";
+    cHold.textContent = "2. Hold & Wait (Atomic Monitor ✓)";
+    cCirc.className = "coffman-pill coffman-broken";
+    cCirc.textContent = "4. Circular Wait (BROKEN + FAIR ✓)";
+  } else {
+    cHold.className = "coffman-pill coffman-active";
+    cHold.textContent = "2. Hold & Wait (At Risk)";
+    cCirc.className = "coffman-pill coffman-active";
+    cCirc.textContent = "4. Circular Wait (Possible)";
+  }
 
   // Update Center Hub & Semaphore Permit Orbs
   const eatingCount = philosophers.filter((p) => p.state === "EATING").length;
@@ -1139,15 +1435,16 @@ function renderMealsChart(philosophers) {
   container.replaceChildren();
   const maxMeals = Math.max(1, ...philosophers.map((p) => p.meals_eaten));
 
-  philosophers.forEach((p) => {
+  philosophers.forEach((p, idx) => {
     const row = el("div", { class: "bar-row" });
     row.appendChild(el("span", { class: "bar-label" }, `P${p.id} ${p.name}`));
 
     const track = el("div", { class: "bar-track" });
     const pct = Math.round((p.meals_eaten / maxMeals) * 100);
+    const seatCol = SEAT_COLORS[idx % SEAT_COLORS.length];
     const fill = el("div", {
       class: "bar-fill",
-      style: `width: ${pct}%; background: ${STATE_VAR[p.state] || "var(--brand)"};`,
+      style: `width: ${pct}%; background: linear-gradient(90deg, ${seatCol}, ${STATE_VAR[p.state] || seatCol});`,
     });
     track.appendChild(fill);
     row.appendChild(track);
@@ -1200,24 +1497,29 @@ function syncControlsFromSnapshot(snap) {
     `${modeMeta.primitive} — ${modeMeta.summary}`;
 
   const activeId = document.activeElement ? document.activeElement.id : "";
-  if (activeId !== "input-n") {
+  if (activeId !== "input-n" && activeId !== "num-n") {
     document.getElementById("input-n").value = cfg.num_philosophers;
+    document.getElementById("num-n").value = cfg.num_philosophers;
     document.getElementById("val-n").textContent = cfg.num_philosophers;
   }
-  if (activeId !== "input-think") {
+  if (activeId !== "input-think" && activeId !== "num-think") {
     document.getElementById("input-think").value = cfg.think_time_ms;
+    document.getElementById("num-think").value = cfg.think_time_ms;
     document.getElementById("val-think").textContent = `${cfg.think_time_ms} ms`;
   }
-  if (activeId !== "input-eat") {
+  if (activeId !== "input-eat" && activeId !== "num-eat") {
     document.getElementById("input-eat").value = cfg.eat_time_ms;
+    document.getElementById("num-eat").value = cfg.eat_time_ms;
     document.getElementById("val-eat").textContent = `${cfg.eat_time_ms} ms`;
   }
-  if (activeId !== "input-die") {
+  if (activeId !== "input-die" && activeId !== "num-die") {
     document.getElementById("input-die").value = cfg.time_to_die_ms;
+    document.getElementById("num-die").value = cfg.time_to_die_ms;
     document.getElementById("val-die").textContent = `${cfg.time_to_die_ms} ms`;
   }
-  if (activeId !== "input-speed") {
+  if (activeId !== "input-speed" && activeId !== "num-speed") {
     document.getElementById("input-speed").value = cfg.speed;
+    document.getElementById("num-speed").value = cfg.speed;
     document.getElementById("val-speed").textContent = `${Number(cfg.speed).toFixed(2)}x`;
   }
 
@@ -1228,8 +1530,8 @@ function syncControlsFromSnapshot(snap) {
 function renderSnapshot(snap) {
   latestSnapshot = snap;
 
-  document.getElementById("header-student-name").textContent = snap.student.name;
-  document.getElementById("header-student-srn").textContent = snap.student.srn;
+  document.getElementById("sub-student-name").textContent = snap.student.name;
+  document.getElementById("sub-student-srn").textContent = snap.student.srn;
   document.getElementById("footer-student-name").textContent = snap.student.name;
   document.getElementById("footer-student-srn").textContent = snap.student.srn;
   document.getElementById("footer-course").textContent = snap.student.course;
@@ -1246,9 +1548,14 @@ function renderSnapshot(snap) {
     pill.className = "state-pill state-running";
   }
   document.getElementById("sim-elapsed").textContent = `${snap.status.elapsed_s.toFixed(1)}s`;
+  const heroStatN = document.getElementById("hero-stat-n");
+  if (heroStatN) {
+    heroStatN.textContent = String(snap.config.num_philosophers).padStart(2, "0");
+  }
 
   const banner = document.getElementById("diagnostic-banner");
   const recoverBtn = document.getElementById("btn-quick-recover");
+  const dlPanel = document.getElementById("deadlock-panel");
   if (snap.status.deadlock_detected) {
     banner.classList.remove("hidden");
     document.getElementById("diag-title").textContent = "Circular-Wait Deadlock Detected!";
@@ -1257,13 +1564,51 @@ function renderSnapshot(snap) {
       ? dlAlert.message
       : "All philosophers hold 1 fork and are waiting indefinitely.";
     recoverBtn.classList.remove("hidden");
+
+    // Populate Wait-For Graph & per-thread blocked breakdown panel below table
+    dlPanel.classList.remove("hidden");
+    const n = snap.philosophers.length;
+    const cycle = [];
+    let curr = 0;
+    const seen = new Set();
+    for (let step = 0; step <= n; step++) {
+      cycle.push(`P${curr}`);
+      if (seen.has(curr)) break;
+      seen.add(curr);
+      const wf = snap.philosophers[curr].waiting_fork;
+      if (wf === null || snap.forks[wf].owner === null) break;
+      curr = snap.forks[wf].owner;
+    }
+    document.getElementById("deadlock-wait-for-graph").textContent =
+      `Wait-For Graph: ${cycle.join(" -> ")}`;
+
+    const breakdownList = document.getElementById("deadlock-breakdown");
+    breakdownList.replaceChildren();
+    snap.philosophers.forEach((p) => {
+      const wf = p.waiting_fork;
+      const owner = wf !== null && snap.forks[wf] ? snap.forks[wf].owner : null;
+      const li = el("li");
+      li.appendChild(el("strong", {}, `P${p.id} (${p.name})`));
+      li.appendChild(document.createTextNode(" blocked at "));
+      li.appendChild(el("code", {}, "Lock.acquire()"));
+      li.appendChild(
+        document.createTextNode(
+          wf !== null
+            ? ` waiting for F${wf}${owner !== null ? ` (owned by P${owner})` : ""}`
+            : " holding 1 fork"
+        )
+      );
+      breakdownList.appendChild(li);
+    });
   } else if (snap.alerts.length > 0) {
+    dlPanel.classList.add("hidden");
     const latestAlert = snap.alerts[0];
     banner.classList.remove("hidden");
     document.getElementById("diag-title").textContent = `${latestAlert.kind} Alert`;
     document.getElementById("diag-message").textContent = latestAlert.message;
     recoverBtn.classList.toggle("hidden", snap.config.mode === "tanenbaum_monitor");
   } else {
+    dlPanel.classList.add("hidden");
     banner.classList.add("hidden");
   }
 
@@ -1279,6 +1624,25 @@ function renderSnapshot(snap) {
   document.getElementById("kpi-safety").textContent = `${snap.status.overlap_violations} Violations`;
   document.getElementById("kpi-incidents").textContent =
     `${snap.status.deadlock_episodes} deadlocks · ${snap.status.starvation_events} starvations`;
+
+  // Execution Outcome / Final Result card
+  const resCard = document.querySelector(".result-summary-card");
+  const resTitle = document.getElementById("result-heading");
+  const resDetail = document.getElementById("result-detail");
+  const modeLabel = snap.modes[snap.config.mode].label;
+  if (snap.status.deadlock_detected) {
+    resCard.className = "card result-summary-card result-danger";
+    resTitle.textContent = "Circular-Wait Deadlock Active — Progress Halted";
+    resDetail.textContent = `${modeLabel}: All ${snap.config.num_philosophers} threads hold 1 fork and wait indefinitely. Switch to Resource Hierarchy, Waiter Semaphore, or Tanenbaum Monitor to recover.`;
+  } else if (snap.status.starvation_events > 0) {
+    resCard.className = "card result-summary-card result-warning";
+    resTitle.textContent = `Starvation Threshold Exceeded (${snap.status.starvation_events} event(s))`;
+    resDetail.textContent = `${modeLabel}: ${sum.total_meals} meals served | Fairness ${sum.fairness_index.toFixed(3)} | Avg Wait ${sum.avg_wait_ms.toFixed(1)} ms | Overlap Violations: ${snap.status.overlap_violations}.`;
+  } else {
+    resCard.className = "card result-summary-card";
+    resTitle.textContent = `Safe Execution — ${sum.total_meals} Meals Served (0 Violations)`;
+    resDetail.textContent = `${modeLabel}: Fairness Index ${sum.fairness_index.toFixed(3)} | Avg Wait ${sum.avg_wait_ms.toFixed(1)} ms | Max Wait ${sum.max_wait_ms.toFixed(1)} ms | Zero Deadlocks.`;
+  }
 
   syncControlsFromSnapshot(snap);
   renderCircularTable(snap);
@@ -1298,6 +1662,60 @@ function wireControls() {
     });
   });
 
+  const codeDialog = document.getElementById("code-dialog");
+  document.getElementById("btn-view-code").addEventListener("click", () => {
+    codeDialog.showModal();
+  });
+  document.getElementById("btn-close-code").addEventListener("click", () => {
+    codeDialog.close();
+  });
+  codeDialog.addEventListener("click", (e) => {
+    if (e.target === codeDialog) codeDialog.close();
+  });
+
+  document.getElementById("btn-start-exploring").addEventListener("click", (e) => {
+    e.preventDefault();
+    document.getElementById("table-heading").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+
+  async function applyFormInputs() {
+    const payload = {
+      num_philosophers: Math.min(10, Math.max(3, parseInt(document.getElementById("num-n").value, 10) || 5)),
+      think_time_ms: Math.min(3000, Math.max(0, parseInt(document.getElementById("num-think").value, 10) || 0)),
+      eat_time_ms: Math.min(3000, Math.max(50, parseInt(document.getElementById("num-eat").value, 10) || 800)),
+      time_to_die_ms: Math.min(10000, Math.max(500, parseInt(document.getElementById("num-die").value, 10) || 4500)),
+      speed: Math.min(4.0, Math.max(0.25, parseFloat(document.getElementById("num-speed").value) || 1.0)),
+    };
+    await postJson("/api/config", payload);
+    if (latestSnapshot && latestSnapshot.status.paused) {
+      await postJson("/api/control", { action: "resume" });
+    }
+    announce("Applied custom inputs and executed simulation");
+  }
+
+  document.getElementById("btn-execute").addEventListener("click", applyFormInputs);
+
+  const PRESETS = {
+    balanced: { mode: "tanenbaum_monitor", num_philosophers: 5, think_time_ms: 900, eat_time_ms: 800, time_to_die_ms: 4500, speed: 1.0 },
+    contention: { mode: "resource_hierarchy", num_philosophers: 8, think_time_ms: 150, eat_time_ms: 500, time_to_die_ms: 3500, speed: 1.5 },
+    starvation: { mode: "naive_mutex", num_philosophers: 6, think_time_ms: 50, eat_time_ms: 600, time_to_die_ms: 1200, speed: 1.5 },
+    deadlock: { mode: "naive_mutex", num_philosophers: 5, think_time_ms: 200, eat_time_ms: 600, time_to_die_ms: 4500, speed: 1.0 },
+  };
+
+  document.querySelectorAll(".preset-btn").forEach((btn) => {
+    btn.addEventListener("click", async () => {
+      const preset = PRESETS[btn.dataset.preset];
+      if (!preset) return;
+      await postJson("/api/config", preset);
+      if (btn.dataset.preset === "deadlock") {
+        await postJson("/api/control", { action: "force_deadlock" });
+      } else if (latestSnapshot && latestSnapshot.status.paused) {
+        await postJson("/api/control", { action: "resume" });
+      }
+      announce(`Loaded ${btn.dataset.preset} preset`);
+    });
+  });
+
   document.getElementById("btn-pause-resume").addEventListener("click", async () => {
     const isPaused = latestSnapshot && latestSnapshot.status.paused;
     await postJson("/api/control", { action: isPaused ? "resume" : "pause" });
@@ -1310,6 +1728,7 @@ function wireControls() {
   });
 
   document.getElementById("btn-reset").addEventListener("click", async () => {
+    previousMeals = {};
     await postJson("/api/control", { action: "reset" });
     announce("Simulation reset");
   });
@@ -1320,6 +1739,11 @@ function wireControls() {
   });
 
   document.getElementById("btn-quick-recover").addEventListener("click", async () => {
+    await postJson("/api/control", { action: "switch_mode", mode: "tanenbaum_monitor" });
+    announce("Switched to Tanenbaum Monitor to recover from deadlock");
+  });
+
+  document.getElementById("btn-panel-recover").addEventListener("click", async () => {
     await postJson("/api/control", { action: "switch_mode", mode: "tanenbaum_monitor" });
     announce("Switched to Tanenbaum Monitor to recover from deadlock");
   });
@@ -1346,24 +1770,32 @@ function wireControls() {
     }
   });
 
-  function bindSlider(inputId, outputId, formatter, field, transform = Number) {
+  function bindSlider(inputId, numId, outputId, formatter, field, transform = Number) {
     const input = document.getElementById(inputId);
+    const numInput = document.getElementById(numId);
     const output = document.getElementById(outputId);
 
     input.addEventListener("input", () => {
+      numInput.value = input.value;
       output.textContent = formatter(input.value);
       clearTimeout(configDebounceTimer);
       configDebounceTimer = setTimeout(() => {
         postJson("/api/config", { [field]: transform(input.value) }).catch(() => {});
       }, 120);
     });
+
+    numInput.addEventListener("change", () => {
+      input.value = numInput.value;
+      output.textContent = formatter(numInput.value);
+      postJson("/api/config", { [field]: transform(numInput.value) }).catch(() => {});
+    });
   }
 
-  bindSlider("input-n", "val-n", (v) => v, "num_philosophers", (v) => parseInt(v, 10));
-  bindSlider("input-think", "val-think", (v) => `${v} ms`, "think_time_ms", (v) => parseInt(v, 10));
-  bindSlider("input-eat", "val-eat", (v) => `${v} ms`, "eat_time_ms", (v) => parseInt(v, 10));
-  bindSlider("input-die", "val-die", (v) => `${v} ms`, "time_to_die_ms", (v) => parseInt(v, 10));
-  bindSlider("input-speed", "val-speed", (v) => `${Number(v).toFixed(2)}x`, "speed", parseFloat);
+  bindSlider("input-n", "num-n", "val-n", (v) => v, "num_philosophers", (v) => parseInt(v, 10));
+  bindSlider("input-think", "num-think", "val-think", (v) => `${v} ms`, "think_time_ms", (v) => parseInt(v, 10));
+  bindSlider("input-eat", "num-eat", "val-eat", (v) => `${v} ms`, "eat_time_ms", (v) => parseInt(v, 10));
+  bindSlider("input-die", "num-die", "val-die", (v) => `${v} ms`, "time_to_die_ms", (v) => parseInt(v, 10));
+  bindSlider("input-speed", "num-speed", "val-speed", (v) => `${Number(v).toFixed(2)}x`, "speed", parseFloat);
 }
 
 document.addEventListener("DOMContentLoaded", () => {

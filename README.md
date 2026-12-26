@@ -1,9 +1,13 @@
 # Dining Philosophers Problem Simulator
 
-> **Student Attribution**
-> - **Name:** `RASHI V KENI`
-> - **SRN:** `02FE25BCS120`
-> - **Course:** Operating Systems — Open Source Software Project (OSSP)
+> **Student & Lab Attribution**
+> - **Submitted By:** `RASHI V KENI`
+> - **University SRN:** `02FE25BCS120`
+> - **Semester:** Semester 3
+> - **Department:** Computer Science and Engineering
+> - **Subject:** Operating Systems Principles and Programming (OSSP)
+> - **Institution:** KLE Technological University, Dr. M. S. Sheshagiri Campus, Belagavi
+> - **Experiment Title:** Implementation of Dining Philosophers Problem using Semaphores, Locks & Monitors
 > - **License:** MIT
 
 An interactive, genuinely multithreaded **Dining Philosophers Problem Simulator** built with Python OS synchronization primitives (`threading.Lock`, `threading.Semaphore`, `threading.Condition`, `threading.Barrier`) and a real-time **FastAPI + WebSocket** dashboard.

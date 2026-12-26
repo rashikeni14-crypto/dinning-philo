@@ -21,23 +21,12 @@
   <header class="site-header">
     <div class="header-inner">
       <div class="brand-block">
-        <div class="course-tag">Operating Systems &mdash; Open Source Software Project (OSSP)</div>
+        <div class="course-tag">OSPP Lab &bull; Semester 3 &bull; KLE Technological University</div>
         <h1 id="main-dashboard" tabindex="-1">Dining Philosophers Problem Simulator</h1>
         <p class="subtitle">Real Python Multithreading (<code>Lock</code>, <code>Semaphore</code>, <code>Condition</code>) &bull; Live Strategy Switching &bull; Deadlock &amp; Starvation Monitor</p>
       </div>
 
       <div class="header-meta">
-        <div class="attribution-card" aria-label="Student attribution">
-          <div class="attr-row">
-            <span class="attr-label">Student</span>
-            <strong id="header-student-name">RASHI V KENI</strong>
-          </div>
-          <div class="attr-row">
-            <span class="attr-label">SRN</span>
-            <strong id="header-student-srn">02FE25BCS120</strong>
-          </div>
-        </div>
-
         <div class="header-actions">
           <span id="ws-status" class="conn-badge conn-connecting" role="status" aria-live="polite">
             <span class="conn-dot" aria-hidden="true"></span>
@@ -53,6 +42,15 @@
         </div>
       </div>
     </div>
+
+    <nav class="color-nav" aria-label="Dashboard sections">
+      <a href="#intro-heading" class="nav-pill nav-yellow">Overview</a>
+      <a href="#table-heading" class="nav-pill nav-sky">Live Table</a>
+      <a href="#mode-heading" class="nav-pill nav-pink">Sync Modes</a>
+      <a href="#section-metrics" class="nav-pill nav-mint">Metrics</a>
+      <a href="#chart-heading" class="nav-pill nav-gold">Fairness Chart</a>
+      <a href="#philosopher-table-caption" class="nav-pill nav-softmint">Threads</a>
+    </nav>
   </header>
 
   <main class="dashboard-main">
@@ -72,6 +70,105 @@
         </button>
       </div>
     </section>
+
+    <section class="card submission-card" aria-label="Academic submission details">
+      <div class="submission-grid">
+        <div class="sub-chip sub-chip-name">
+          <span class="sub-label">Submitted By</span>
+          <strong id="sub-student-name">RASHI V KENI</strong>
+        </div>
+        <div class="sub-chip sub-chip-srn">
+          <span class="sub-label">University SRN</span>
+          <strong id="sub-student-srn">02FE25BCS120</strong>
+        </div>
+        <div class="sub-chip sub-chip-sem">
+          <span class="sub-label">Semester &amp; Department</span>
+          <strong>Semester 3 &bull; Computer Science and Engineering</strong>
+        </div>
+        <div class="sub-chip sub-chip-sub">
+          <span class="sub-label">Subject</span>
+          <strong>Operating Systems Principles and Programming (OSSP)</strong>
+        </div>
+        <div class="sub-chip sub-chip-inst">
+          <span class="sub-label">Institution</span>
+          <strong>KLE Technological University, Dr. M. S. Sheshagiri Campus, Belagavi</strong>
+        </div>
+        <div class="sub-chip sub-chip-exp">
+          <span class="sub-label">Experiment Title</span>
+          <strong>Implementation of Dining Philosophers Problem using Semaphores, Locks &amp; Monitors</strong>
+        </div>
+      </div>
+    </section>
+
+    <section class="card hero-ps-card" aria-labelledby="intro-heading">
+      <div class="hero-ps-main">
+        <span class="hero-badge">Operating System Principles &amp; Programming (OSSP)</span>
+        <h2 id="intro-heading" class="hero-title">
+          Dining Philosophers <span class="hero-highlight">Problem</span>
+        </h2>
+        <p class="hero-kicker">// Process Synchronization, Semaphores, Monitors &amp; Deadlock Lab</p>
+        <p class="hero-desc">
+          The <strong>Dining Philosophers Problem</strong> demonstrates how multiple concurrent OS threads compete for
+          shared, mutually exclusive resources. Using <strong>N philosophers</strong> and <strong>N fork locks</strong>,
+          this live multithreaded simulator explores <code>Lock</code>, <code>Semaphore</code>, and <code>Condition</code>
+          synchronization&mdash;and shows exactly how circular-wait deadlock and starvation occur and are prevented.
+        </p>
+
+        <div class="hero-actions">
+          <a href="#table-heading" id="btn-start-exploring" class="btn btn-primary">
+            Start Exploring &darr;
+          </a>
+          <button id="btn-view-code" type="button" class="btn btn-outline">
+            &lt;/&gt; View Python Sync Code
+          </button>
+        </div>
+      </div>
+
+      <div class="hero-mini-stats" aria-label="Simulation highlights">
+        <div class="mini-stat">
+          <strong id="hero-stat-n">05</strong>
+          <span>Philosophers</span>
+        </div>
+        <div class="mini-stat">
+          <strong>04</strong>
+          <span>Sync Strategies</span>
+        </div>
+        <div class="mini-stat">
+          <strong>Live</strong>
+          <span>Deadlock Detector</span>
+        </div>
+        <div class="mini-stat">
+          <strong>Real</strong>
+          <span>OS Threads</span>
+        </div>
+      </div>
+    </section>
+
+    <dialog id="code-dialog" class="code-dialog" aria-labelledby="code-dialog-title">
+      <div class="code-dialog-head">
+        <h2 id="code-dialog-title">Python Multithreading Synchronization Primitives</h2>
+        <button id="btn-close-code" type="button" class="btn btn-outline btn-xs">Close</button>
+      </div>
+      <p class="code-dialog-sub">Core strategies running live in <code>engine/simulator.py</code>:</p>
+      <pre class="code-block"><code># 1. Naive Mutex (Deadlock-Prone)
+left_fork.acquire()   # All N threads hold 1 fork
+right_fork.acquire()  # Circular wait -> DEADLOCK
+
+# 2. Resource Hierarchy (Odd-Even Asymmetric)
+first, second = (left, right) if pid % 2 == 1 else (right, left)
+first.acquire(); second.acquire()  # Breaks circular wait
+
+# 3. Waiter / Arbitrator (Counting Semaphore)
+waiter_sem = threading.Semaphore(N - 1)
+with waiter_sem:
+    left_fork.acquire(); right_fork.acquire()
+
+# 4. Tanenbaum Monitor (Mutex + Condition + FIFO Aging)
+with monitor_lock:
+    state[pid] = HUNGRY
+    while state[pid] != EATING:
+        cond[pid].wait()</code></pre>
+    </dialog>
 
     <div class="workspace-grid">
       <!-- Left: Circular Table & Legend -->
@@ -142,8 +239,37 @@
             <g id="svg-contention-lines"></g>
             <g id="svg-forks"></g>
             <g id="svg-philosophers"></g>
+            <g id="svg-celebrations"></g>
             <g id="svg-center-hub"></g>
           </svg>
+        </div>
+
+        <div id="deadlock-panel" class="deadlock-panel hidden" role="alert" aria-live="assertive">
+          <div class="deadlock-panel-head">
+            <div class="deadlock-title-wrap">
+              <span class="diag-icon" aria-hidden="true">&#9888;</span>
+              <strong>DEADLOCK DETECTED</strong>
+            </div>
+            <button id="btn-panel-recover" type="button" class="btn btn-light-recover btn-sm">
+              Switch to Monitor &amp; Recover
+            </button>
+          </div>
+          <p class="deadlock-explain">
+            Each philosopher holds one fork and waits for another fork held by the next philosopher.
+            No thread can proceed, resulting in circular-wait deadlock.
+          </p>
+          <div class="wait-for-box" id="deadlock-wait-for-graph">
+            Wait-For Graph: P0 &rarr; P1 &rarr; P2 &rarr; P3 &rarr; P4 &rarr; P0
+          </div>
+          <ul id="deadlock-breakdown" class="deadlock-breakdown"></ul>
+        </div>
+
+        <div id="coffman-strip" class="coffman-strip" aria-label="Live Coffman deadlock conditions monitor">
+          <span class="coffman-title">Coffman Conditions:</span>
+          <span class="coffman-pill coffman-active" id="coffman-mutex">1. Mutual Exclusion</span>
+          <span class="coffman-pill coffman-active" id="coffman-hold">2. Hold &amp; Wait</span>
+          <span class="coffman-pill coffman-active" id="coffman-nopreempt">3. No Preemption</span>
+          <span class="coffman-pill" id="coffman-circular">4. Circular Wait</span>
         </div>
 
         <div id="inspector-strip" class="inspector-strip" aria-live="polite">
@@ -213,53 +339,77 @@
 
         <section class="card" aria-labelledby="exec-heading">
           <div class="card-header">
-            <h2 id="exec-heading">Execution &amp; Parameters</h2>
+            <h2 id="exec-heading">Inputs &amp; Execution</h2>
+          </div>
+
+          <div class="preset-bar" aria-label="Sample input presets">
+            <span class="preset-label">Presets:</span>
+            <button type="button" class="btn btn-outline btn-xs preset-btn" data-preset="balanced">Balanced (N=5)</button>
+            <button type="button" class="btn btn-outline btn-xs preset-btn" data-preset="contention">High Contention (N=8)</button>
+            <button type="button" class="btn btn-outline btn-xs preset-btn" data-preset="starvation">Starvation Stress</button>
+            <button type="button" class="btn btn-outline btn-xs preset-btn" data-preset="deadlock">Deadlock Demo</button>
           </div>
 
           <div class="action-toolbar">
-            <button id="btn-pause-resume" type="button" class="btn btn-primary">Pause</button>
+            <button id="btn-execute" type="button" class="btn btn-primary">Execute / Apply Inputs</button>
+            <button id="btn-pause-resume" type="button" class="btn btn-secondary">Pause</button>
             <button id="btn-step" type="button" class="btn btn-secondary">Step (1 Phase)</button>
             <button id="btn-reset" type="button" class="btn btn-secondary">Reset</button>
-            <button id="btn-force-deadlock" type="button" class="btn btn-danger">Force Deadlock</button>
+            <button id="btn-force-deadlock" type="button" class="btn btn-danger action-span-2">Force Deadlock (Circular Wait)</button>
           </div>
 
           <div class="sliders-form">
             <div class="slider-row">
               <div class="slider-label-row">
                 <label for="input-n">Philosophers (N)</label>
-                <output id="val-n" for="input-n">5</output>
+                <div class="num-input-wrap">
+                  <input id="num-n" type="number" min="3" max="10" step="1" value="5" aria-label="Philosophers count numeric input">
+                  <output id="val-n" for="input-n" class="visually-hidden">5</output>
+                </div>
               </div>
               <input id="input-n" type="range" min="3" max="10" step="1" value="5">
             </div>
 
             <div class="slider-row">
               <div class="slider-label-row">
-                <label for="input-think">Think Time</label>
-                <output id="val-think" for="input-think">900 ms</output>
+                <label for="input-think">Think Time (ms)</label>
+                <div class="num-input-wrap">
+                  <input id="num-think" type="number" min="0" max="3000" step="50" value="900" aria-label="Think time in milliseconds">
+                  <output id="val-think" for="input-think" class="visually-hidden">900 ms</output>
+                </div>
               </div>
               <input id="input-think" type="range" min="0" max="3000" step="50" value="900">
             </div>
 
             <div class="slider-row">
               <div class="slider-label-row">
-                <label for="input-eat">Eat Time</label>
-                <output id="val-eat" for="input-eat">800 ms</output>
+                <label for="input-eat">Eat Time (ms)</label>
+                <div class="num-input-wrap">
+                  <input id="num-eat" type="number" min="50" max="3000" step="50" value="800" aria-label="Eat time in milliseconds">
+                  <output id="val-eat" for="input-eat" class="visually-hidden">800 ms</output>
+                </div>
               </div>
               <input id="input-eat" type="range" min="50" max="3000" step="50" value="800">
             </div>
 
             <div class="slider-row">
               <div class="slider-label-row">
-                <label for="input-die">Starvation Threshold (time_to_die)</label>
-                <output id="val-die" for="input-die">4500 ms</output>
+                <label for="input-die">Starvation Threshold / time_to_die (ms)</label>
+                <div class="num-input-wrap">
+                  <input id="num-die" type="number" min="500" max="10000" step="100" value="4500" aria-label="Starvation threshold in milliseconds">
+                  <output id="val-die" for="input-die" class="visually-hidden">4500 ms</output>
+                </div>
               </div>
               <input id="input-die" type="range" min="500" max="10000" step="100" value="4500">
             </div>
 
             <div class="slider-row">
               <div class="slider-label-row">
-                <label for="input-speed">Simulation Speed</label>
-                <output id="val-speed" for="input-speed">1.00x</output>
+                <label for="input-speed">Simulation Speed (x)</label>
+                <div class="num-input-wrap">
+                  <input id="num-speed" type="number" min="0.25" max="4.0" step="0.25" value="1.0" aria-label="Simulation speed multiplier">
+                  <output id="val-speed" for="input-speed" class="visually-hidden">1.00x</output>
+                </div>
               </div>
               <input id="input-speed" type="range" min="0.25" max="4.0" step="0.25" value="1.0">
             </div>
@@ -277,7 +427,7 @@
     </div>
 
     <!-- KPI Summary Strip -->
-    <section class="kpi-strip" aria-label="Aggregate telemetry metrics">
+    <section id="section-metrics" class="kpi-strip" aria-label="Aggregate telemetry metrics">
       <article class="kpi-card">
         <span class="kpi-label">Total Meals Served</span>
         <strong class="kpi-value" id="kpi-total-meals">0</strong>
@@ -304,10 +454,22 @@
         <span class="kpi-sub" id="kpi-spread">Spread: 0 - 0 meals</span>
       </article>
       <article class="kpi-card">
-        <span class="kpi-label">Safety &amp; Alerts</span>
+        <span class="kpi-label">Final Verdict &amp; Safety</span>
         <strong class="kpi-value" id="kpi-safety">0 Violations</strong>
         <span class="kpi-sub" id="kpi-incidents">0 deadlocks &bull; 0 starvations</span>
       </article>
+    </section>
+
+    <section class="card result-summary-card" aria-labelledby="result-heading">
+      <div class="result-summary-inner">
+        <div>
+          <span class="hud-kicker">Execution Outcome</span>
+          <h2 id="result-heading" class="result-title">Simulation Healthy &mdash; Mutual Exclusion Preserved</h2>
+        </div>
+        <p id="result-detail" class="result-detail">
+          All active threads are progressing safely with zero fork overlap violations.
+        </p>
+      </div>
     </section>
 
     <!-- Fairness Chart & Responsive Telemetry Table -->
